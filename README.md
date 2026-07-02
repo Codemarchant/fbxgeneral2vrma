@@ -67,8 +67,3 @@ CLI:
 ```bash
 python scripts/convert_cli.py "animation.FBX" -o animation.vrma
 ```
-
-## Related project
-
-`../kimodo_NPZ_to_fbx_and_vrma` — converts NVIDIA Kimodo motion NPZ files to
-FBX/VRMA; this app generalises its VRMA writer to arbitrary FBX rigs.
