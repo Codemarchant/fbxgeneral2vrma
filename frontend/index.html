@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FBX &rarr; VRMA</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/",
+      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.3/lib/three-vrm.module.min.js",
+      "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.5.3/lib/three-vrm-animation.module.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">&#9656;</span>
+      <h1>FBX <span class="arrow">&rarr;</span> VRMA <small style="color:var(--muted);font-weight:400">Mixamo &amp; Unreal/MetaHuman rigs</small></h1>
+    </div>
+    <div id="apiStatus" class="api-pill" title="Backend status">checking&hellip;</div>
+  </header>
+
+  <main class="workspace">
+    <!-- ============ left: converter ============ -->
+    <section class="panel converter">
+      <h2>1 &middot; Animation files</h2>
+      <div id="dropZone" class="dropzone" tabindex="0">
+        <p><strong>Drop animated .fbx files here</strong></p>
+        <p class="hint">or click to browse &mdash; Mixamo (<code>mixamorig</code>) and
+        Unreal/MetaHuman (<code>pelvis/spine_01&hellip;</code>) skeletons are auto-detected;
+        A-pose rigs are T-pose-calibrated automatically</p>
+        <input id="fileInput" type="file" accept=".fbx" multiple hidden />
+      </div>
+
+      <h2>2 &middot; Options</h2>
+      <div class="options">
+        <label class="opt">
+          <input type="checkbox" id="optGround" checked />
+          <span><strong>Snap to ground</strong> <small>fix clips authored offset from the world origin (feet/lowest point on the floor, centred)</small></span>
+        </label>
+        <label class="opt">
+          <input type="checkbox" id="optInPlace" />
+          <span><strong>In-place</strong> <small>remove horizontal root drift (keeps jumps/crouch)</small></span>
+        </label>
+        <label class="opt">
+          <input type="checkbox" id="optRestFirst" />
+          <span><strong>Rest from frame 0</strong> <small>use the animation's first frame as rest pose &mdash; try this if a converted clip looks twisted</small></span>
+        </label>
+      </div>
+
+      <button id="convertBtn" class="primary" disabled>Convert to VRMA</button>
+
+      <h2 id="resultsHeading" hidden>3 &middot; Results</h2>
+      <ul id="fileList" class="file-list"></ul>
+    </section>
+
+    <!-- ============ right: preview ============ -->
+    <section class="panel preview">
+      <div class="preview-head">
+        <h2>VRMA preview</h2>
+        <div class="preview-actions">
+          <label class="ghost-btn" for="vrmInput" title="Preview on your own model">Load VRM&hellip;</label>
+          <input id="vrmInput" type="file" accept=".vrm,.glb" hidden />
+        </div>
+      </div>
+      <div id="viewer" class="viewer">
+        <div id="viewerOverlay" class="viewer-overlay">Loading model&hellip;</div>
+      </div>
+      <div class="transport">
+        <button id="playBtn" class="ghost-btn" disabled>&#9654; Play</button>
+        <button id="resetBtn" class="ghost-btn" disabled>&#8634; Reset</button>
+        <span id="clipInfo" class="clip-info"></span>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

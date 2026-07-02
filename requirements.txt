@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+numpy>=1.26
+scipy>=1.11
+
+# FBX export (optional). Needs Python <= 3.10. Not on PyPI - install with:
+#   pip install --extra-index-url https://gitlab.inria.fr/api/v4/projects/18692/packages/pypi/simple fbxsdkpy
+# The app runs without it; only the FBX output format is disabled.
