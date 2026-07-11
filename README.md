@@ -13,6 +13,7 @@ handles **Unreal Engine / MetaHuman** skeletons (`pelvis`, `spine_01..05`,
 |---|---|---|
 | Mixamo | `mixamorig:*` (any `mixamorig\d*[:_]` prefix) | T-pose (used as-is) |
 | Unreal / MetaHuman | `pelvis` + `spine_01`... (UE4 3-spine and UE5 5-spine both handled) | A-pose (auto-calibrated) |
+| VRM / Unity humanoid | `Hips` + `LeftUpperArm` + `LeftUpperLeg` (VRoid / Blender VRM add-on / VRChat avatar-base exports; VRM 0.x and 1.0 thumb naming both handled) | whatever it is (calibrated if needed) |
 | Generic Mixamo-style | plain `Hips`/`Spine`/`LeftArm`... names | whatever it is (calibrated if needed) |
 
 ## Setup

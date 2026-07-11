@@ -13,6 +13,7 @@ frame 0 of the animation.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -40,7 +41,7 @@ def _require_fbx():
 
 @dataclass
 class SourceRig:
-    rig_label: str  # "mixamo" | "unreal" | "generic"
+    rig_label: str  # "mixamo" | "unreal" | "vrm" | "generic"
     bone_names: list[str]  # all skeleton node names, hierarchy order
     parents: list[int]  # parent index per bone, -1 for roots
     vrm_map: dict[str, str]  # node name -> VRM humanoid bone name
@@ -123,19 +124,29 @@ def load_rig(path: str, rest_from_first_frame: bool = False) -> SourceRig:
 
         rig_label, vrm_map = detect_rig(names)
 
-        # ---- animation stack selection: longest one wins ----
+        # ---- animation stack selection ----
+        # Takes named like a static pose ("T-Pose", "Bind Pose", ...) are set
+        # aside: they are a rest-pose donor, never the animation. Of the rest,
+        # the longest one wins.
         crit = fbx.FbxCriteria.ObjectType(fbx.FbxAnimStack.ClassId)
         stacks = [
             scene.GetSrcObject(crit, i) for i in range(scene.GetSrcObjectCount(crit))
         ]
         if not stacks:
             raise ValueError("This FBX contains no animation")
-        stacks.sort(
+        pose_words = ("tpose", "apose", "bindpose", "restpose", "pose")
+        pose_stacks = [
+            s for s in stacks
+            if re.sub(r"[^a-z]", "", s.GetName().lower()) in pose_words
+        ]
+        pose_ids = {id(s) for s in pose_stacks}
+        anim_stacks = [s for s in stacks if id(s) not in pose_ids] or stacks
+        anim_stacks.sort(
             key=lambda s: s.GetLocalTimeSpan().GetDuration().GetSecondDouble(),
             reverse=True,
         )
-        stack = stacks[0]
-        if len(stacks) > 1:
+        stack = anim_stacks[0]
+        if len(anim_stacks) > 1:
             warnings.append(
                 f"Multiple animation takes; using longest: '{stack.GetName()}'"
             )
@@ -165,9 +176,22 @@ def load_rig(path: str, rest_from_first_frame: bool = False) -> SourceRig:
                 poss[j] = (t[0], t[1], t[2])
             return rots, poss * unit_to_m
 
-        # ---- rest pose: evaluate with an empty animation stack active ----
+        # ---- rest pose ----
+        # Preferred source: a dedicated pose take (VRoid / VRChat avatar-base
+        # exports ship a short "T-Pose" take while their node defaults are a
+        # meaningless crumpled pose). Otherwise evaluate with an empty
+        # animation stack active, which yields the node-default (bind) TRS.
         if rest_from_first_frame:
             rest_rots, rest_pos = sample_world(t_start)
+        elif pose_stacks:
+            scene.SetCurrentAnimationStack(pose_stacks[0])
+            pose_t0 = (
+                pose_stacks[0].GetLocalTimeSpan().GetStart().GetSecondDouble()
+            )
+            rest_rots, rest_pos = sample_world(pose_t0)
+            warnings.append(
+                f"Rest pose taken from take '{pose_stacks[0].GetName()}'"
+            )
         else:
             empty = fbx.FbxAnimStack.Create(scene, "__rest_probe__")
             scene.SetCurrentAnimationStack(empty)
