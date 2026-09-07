@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .fbx_reader import FbxSdkMissing, load_rig
 from .retarget import retarget
+from .validate import validate
 from .vrma_core import write_vrma
 
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024  # FBX with meshes can be chunky
@@ -72,7 +73,7 @@ async def convert(
         "bones": len(result.bones),
         "frames": len(result.times),
         "fps": result.fps,
-        "warnings": result.warnings,
+        "warnings": result.warnings + validate(data),
     }
     return Response(
         content=data,

@@ -26,7 +26,7 @@ Math (world space, column-vector convention):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -72,6 +72,10 @@ class RetargetResult:
     fps: float
     rig_label: str
     warnings: list[str]
+    # Optional facial animation: {VRM expression preset name: (T,) weights
+    # 0..1}. Empty for a bones-only conversion. See backend/expressions.py
+    # for building this from a source rig's blendshape curves.
+    expressions: dict[str, np.ndarray] = field(default_factory=dict)
 
 
 def _minimal_arc(a: np.ndarray, b: np.ndarray) -> np.ndarray:

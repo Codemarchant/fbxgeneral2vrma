@@ -4,6 +4,10 @@ Takes a retargeted humanoid skeleton (translation-only rest nodes, identity
 rest rotations) plus per-frame local rotations and hips translation, and
 emits a .vrma file: a glTF 2.0 binary (GLB) carrying the
 ``VRMC_vrm_animation`` extension. Same output structure as VRoid Studio.
+
+Facial animation rides along when ``RetargetResult.expressions`` is
+populated — see ``backend/expressions.py``, which also documents why mapping
+a source rig's blendshapes onto VRM presets is not the rename it looks like.
 """
 
 from __future__ import annotations
@@ -88,6 +92,30 @@ def write_vrma(result: RetargetResult) -> bytes:
         }
     )
 
+    # ── expressions (optional) ───────────────────────────────────────
+    # VRMC_vrm_animation carries an expression weight as the X component of a
+    # dedicated node's TRANSLATION track, so each one needs a node of its own
+    # alongside the humanoid bones.
+    expr_nodes: dict[str, int] = {}
+    expr_extra: list[dict] = []
+    for name, weights in (result.expressions or {}).items():
+        w = np.asarray(weights, dtype=np.float64).reshape(-1)
+        if len(w) < T:
+            w = np.pad(w, (0, T - len(w)), mode="edge")
+        vec = np.zeros((T, 3), dtype=np.float64)
+        vec[:, 0] = np.clip(w[:T], 0.0, 1.0)
+        node_index = len(bones) + len(expr_extra)
+        expr_extra.append({"name": f"expression_{name}"})
+        expr_nodes[name] = node_index
+        samplers.append({
+            "input": time_acc, "interpolation": "LINEAR",
+            "output": add_accessor(vec, "VEC3", with_min_max=False),
+        })
+        channels.append({
+            "sampler": len(samplers) - 1,
+            "target": {"node": node_index, "path": "translation"},
+        })
+
     nodes = []
     for i, bone in enumerate(bones):
         node = {
@@ -98,6 +126,7 @@ def write_vrma(result: RetargetResult) -> bytes:
         if children:
             node["children"] = children
         nodes.append(node)
+    nodes.extend(expr_extra)
 
     gltf = {
         "asset": {"version": "2.0", "generator": GENERATOR},
@@ -119,6 +148,9 @@ def write_vrma(result: RetargetResult) -> bytes:
                         b.vrm_name: {"node": i} for i, b in enumerate(bones)
                     }
                 },
+                **({"expressions": {
+                    "preset": {n: {"node": i} for n, i in expr_nodes.items()}
+                }} if expr_nodes else {}),
             }
         },
         "extras": {

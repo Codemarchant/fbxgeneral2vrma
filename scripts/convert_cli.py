@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from backend.fbx_reader import load_rig  # noqa: E402
 from backend.retarget import retarget  # noqa: E402
+from backend.validate import validate  # noqa: E402
 from backend.vrma_core import write_vrma  # noqa: E402
 
 
@@ -42,7 +43,14 @@ def main() -> None:
     out = args.output or str(Path(args.input).with_suffix(".vrma"))
     data = write_vrma(result)
     Path(out).write_bytes(data)
-    print(f"VRMA written: {out} ({len(data):,} bytes, {len(result.bones)} humanoid bones)")
+    extra = f", {len(result.expressions)} expressions" if result.expressions else ""
+    print(f"VRMA written: {out} ({len(data):,} bytes, "
+          f"{len(result.bones)} humanoid bones{extra})")
+    # Cheap structural / plausibility pass on what was just written. These
+    # catch the failures that are invisible in the file and obvious on the
+    # character — see backend/validate.py.
+    for v in validate(data):
+        print(f"  CHECK: {v}")
 
 
 if __name__ == "__main__":
