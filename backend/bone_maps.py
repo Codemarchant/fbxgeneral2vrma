@@ -233,9 +233,10 @@ def _norm_vrm(name: str) -> str:
     """Normalise a VRM-humanoid-style bone name to its lookup key.
 
     'LeftUpperArm' -> 'leftupperarm', 'Upper_arm.L' -> 'leftupperarm',
-    'Thumb Proximal.R' -> 'rightthumbproximal', 'Hips' -> 'hips'.
+    'Thumb Proximal.R' -> 'rightthumbproximal', 'Hips' -> 'hips',
+    'character1:Hips' -> 'hips' (FBX namespace prefixes are dropped).
     """
-    n = name.lower()
+    n = re.sub(r"^[^:]*:", "", name.lower())
     side = ""
     m = _VRM_SIDE_SUFFIX.search(n)
     if m:
